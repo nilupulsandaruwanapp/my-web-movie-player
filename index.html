@@ -24,7 +24,6 @@
       color: #f4f4f5;
       overflow-x: hidden;
     }
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #09090b; }
     ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 999px; }
@@ -50,23 +49,22 @@
        ========================================================= -->
   <script>
     const CONFIG = {
-      TMDB_API_KEY: "7ac9e0d186d65b0be1d531b3c6307f79", // <-- මෙතනට ඔයාගේ API Key එක දාන්න
+      TMDB_API_KEY: "7ac9e0d186d65b0be1d531b3c6307f79",
       TMDB_BASE_URL: "https://api.themoviedb.org/3",
       TMDB_IMG_W500: "https://image.tmdb.org/t/p/w500",
       TMDB_IMG_ORIG: "https://image.tmdb.org/t/p/original",
-      // Public WebRTC Trackers for browser streaming
       TRACKERS: [
         "wss://tracker.openwebtorrent.com",
         "wss://tracker.btorrent.xyz",
         "wss://tracker.fastcast.nz"
-      ]
+      ],
+      DEFAULT_TRACKER_PARAMS: "&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&tr=wss%3A%2F%2Ftracker.btorrent.xyz"
     };
   </script>
 
   <!-- Navbar -->
   <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Logo -->
       <div onclick="resetHome()" class="flex items-center gap-2.5 cursor-pointer shrink-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-600/30">
           <i data-lucide="play" class="w-5 h-5 text-white fill-white"></i>
@@ -76,7 +74,6 @@
         </span>
       </div>
 
-      <!-- Search Bar -->
       <div class="flex-1 max-w-md relative">
         <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
         <input 
@@ -90,7 +87,6 @@
         </button>
       </div>
 
-      <!-- Custom Magnet Button -->
       <button onclick="openCustomMagnetModal()" class="shrink-0 flex items-center gap-1.5 bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition">
         <i data-lucide="magnet" class="w-4 h-4 text-rose-500"></i>
         <span class="hidden sm:inline">Magnet Link</span>
@@ -98,7 +94,7 @@
     </div>
   </header>
 
-  <!-- API Key Notice Banner (Shows only if API key is not set) -->
+  <!-- API Key Notice Banner -->
   <div id="demoBanner" class="hidden bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-xs text-amber-300">
     ⚠️ <strong>Demo Mode:</strong> Live movies search කරන්න code එකේ <code class="bg-black/40 px-1.5 py-0.5 rounded">TMDB_API_KEY</code> එකට ඔයාගේ key එක දාන්න. දැනට Sample Movies පෙන්වයි.
   </div>
@@ -141,14 +137,10 @@
     </div>
 
     <!-- Loading Skeleton -->
-    <div id="loader" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-      <!-- Skeleton cards injected by JS -->
-    </div>
+    <div id="loader" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
 
     <!-- Movie Grid -->
-    <div id="movieGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-      <!-- Movie cards injected by JS -->
-    </div>
+    <div id="movieGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
   </main>
 
   <!-- =========================================================
@@ -157,24 +149,19 @@
   <div id="movieModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
     <div class="max-w-4xl mx-auto bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl my-4 relative">
       
-      <!-- Close Button -->
       <button onclick="closeMovieModal()" class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center backdrop-blur-md transition">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <!-- Backdrop Header -->
       <div class="relative h-56 sm:h-72 bg-zinc-950">
         <img id="modalBackdrop" src="" class="w-full h-full object-cover opacity-50" />
         <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/40 to-transparent"></div>
       </div>
 
-      <!-- Movie Content -->
       <div class="px-5 sm:px-8 pb-8 -mt-24 relative z-10">
         <div class="flex flex-col sm:flex-row gap-6">
-          <!-- Poster -->
           <img id="modalPoster" src="" class="w-32 sm:w-44 rounded-2xl shadow-2xl border-2 border-zinc-800 shrink-0 self-center sm:self-start" />
           
-          <!-- Info -->
           <div class="flex-1 text-center sm:text-left">
             <h2 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-2"></h2>
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs text-zinc-300 mb-4">
@@ -184,8 +171,6 @@
               <span id="modalGenres" class="text-zinc-400"></span>
             </div>
             <p id="modalOverview" class="text-zinc-300 text-sm leading-relaxed mb-5"></p>
-            
-            <!-- Trailer Button -->
             <div id="trailerBtnContainer" class="mb-4"></div>
           </div>
         </div>
@@ -198,24 +183,36 @@
         <!-- Cast Section -->
         <div class="mt-6">
           <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-400 mb-3">Top Cast</h3>
-          <div id="modalCast" class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-            <!-- Cast injected by JS -->
-          </div>
+          <div id="modalCast" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
         </div>
 
         <!-- =========================================================
-             TORRENT STREAM & DOWNLOAD SECTION
+             STREAM & DOWNLOAD OPTIONS (AUTO + MANUAL)
              ========================================================= -->
         <div class="mt-6 pt-6 border-t border-zinc-800">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="zap" class="w-5 h-5 text-rose-500"></i>
-              Stream & Download Options
-            </h3>
-            <span class="text-xs text-zinc-400">Paste Magnet Link or Select Quality</span>
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="zap" class="w-5 h-5 text-rose-500"></i>
+                Stream & Download Options
+              </h3>
+              <p class="text-xs text-zinc-400 mt-0.5">Paste Magnet Link or Select Quality</p>
+            </div>
+            <button onclick="triggerAutoFetchCurrentMovie()" id="retryAutoFetchBtn" class="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3 py-1.5 rounded-xl transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Auto-Find Magnet
+            </button>
           </div>
 
-          <!-- Magnet Link Input -->
+          <!-- Auto-Fetched Quality Pills Bar -->
+          <div id="autoQualityContainer" class="mb-4">
+            <div id="autoFetchStatus" class="flex items-center gap-2 text-xs text-zinc-400 mb-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span>Searching torrents automatically...</span>
+            </div>
+            <div id="qualityButtonsList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Manual Magnet Link Input (Always Available as Fallback / Custom Override) -->
           <div class="mb-4">
             <label class="block text-xs text-zinc-400 mb-1.5">Torrent Magnet Link (magnet:?xt=...)</label>
             <div class="flex gap-2">
@@ -225,35 +222,32 @@
                 placeholder="magnet:?xt=urn:btih:..." 
                 class="flex-1 bg-zinc-950 border border-zinc-800 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none"
               />
-              <button onclick="pasteClipboardMagnet()" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs font-medium text-zinc-300 shrink-0">
+              <button onclick="pasteClipboardMagnet()" class="px-3.5 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs font-medium text-zinc-200 shrink-0 transition">
                 Paste
               </button>
             </div>
           </div>
 
-          <!-- Action Buttons: Watch Online vs Download & Play -->
+          <!-- Action Buttons: Watch Online, Download & Play, Torrent App -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <!-- 1. Watch Online (Stream Only) -->
-            <button onclick="startTorrentAction('stream')" class="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold py-3.5 px-4 rounded-2xl transition">
-              <i data-lucide="play-circle" class="w-5 h-5 text-emerald-400"></i>
+            <button onclick="startTorrentAction('stream')" class="flex items-center justify-center gap-2.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold py-3.5 px-4 rounded-2xl transition">
+              <i data-lucide="play-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
               <div class="text-left">
                 <div class="text-sm leading-none">Watch Online</div>
                 <div class="text-[10px] text-zinc-400 mt-1">Stream without saving</div>
               </div>
             </button>
 
-            <!-- 2. Download & Play -->
-            <button onclick="startTorrentAction('download_play')" class="flex items-center justify-center gap-2 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-rose-600/25 transition">
-              <i data-lucide="download-cloud" class="w-5 h-5 text-white"></i>
+            <button onclick="startTorrentAction('download_play')" class="flex items-center justify-center gap-2.5 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-rose-600/25 transition">
+              <i data-lucide="download-cloud" class="w-5 h-5 text-white shrink-0"></i>
               <div class="text-left">
                 <div class="text-sm leading-none">Download & Play</div>
                 <div class="text-[10px] text-rose-100 mt-1">Play & Save to Device</div>
               </div>
             </button>
 
-            <!-- 3. External Torrent App -->
-            <button onclick="openExternalMagnet()" class="flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-semibold py-3.5 px-4 rounded-2xl transition">
-              <i data-lucide="external-link" class="w-5 h-5 text-sky-400"></i>
+            <button onclick="openExternalMagnet()" class="flex items-center justify-center gap-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-semibold py-3.5 px-4 rounded-2xl transition">
+              <i data-lucide="external-link" class="w-5 h-5 text-sky-400 shrink-0"></i>
               <div class="text-left">
                 <div class="text-sm leading-none">Torrent App</div>
                 <div class="text-[10px] text-zinc-500 mt-1">Flud / uTorrent / VLC</div>
@@ -263,7 +257,6 @@
 
           <!-- Active Video Player & Download Progress Area -->
           <div id="playerContainer" class="hidden mt-6 bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
-            <!-- Status Header -->
             <div class="px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span id="modeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">STREAMING</span>
@@ -274,7 +267,6 @@
               </button>
             </div>
 
-            <!-- Video Element -->
             <div id="videoWrapper" class="aspect-video bg-black flex items-center justify-center relative">
               <video id="torrentVideo" controls autoplay playsinline class="w-full h-full hidden"></video>
               <div id="videoLoadingState" class="text-center p-6">
@@ -284,9 +276,7 @@
               </div>
             </div>
 
-            <!-- Stats & Save Bar -->
             <div class="p-4 space-y-3">
-              <!-- Progress Bar -->
               <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
                 <div id="downloadProgressBar" class="bg-gradient-to-r from-rose-500 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
               </div>
@@ -298,7 +288,6 @@
                   <span>Peers: <strong id="statPeers" class="text-sky-400">0</strong></span>
                 </div>
                 
-                <!-- Manual Save Button (for Download & Play mode) -->
                 <a id="saveFileBtn" class="hidden inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer transition">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i> Save File Now
                 </a>
@@ -342,8 +331,9 @@
     let statsInterval = null;
     let currentMode = 'stream';
     let autoSaved = false;
+    let activeMovieObj = null;
+    let autoFetchToken = 0;
 
-    // Sample Public Domain / Demo Movies (Used if TMDB API key is missing)
     const SAMPLE_MOVIES = [
       {
         id: 1,
@@ -353,7 +343,7 @@
         overview: "A lonely young woman, Sintel, helps and befriends a dragon, whom she calls Scales. But when he is kidnapped by an adult dragon, Sintel decides to embark on a dangerous quest to find her lost friend.",
         poster_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/500px-Sintel_poster.jpg",
         backdrop_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Sintel_movie_4K.jpg/1280px-Sintel_movie_4K.jpg",
-        sample_magnet: "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com",
+        sample_magnet: "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com",
         isDemo: true
       },
       {
@@ -382,7 +372,6 @@
 
     const isApiConfigured = () => CONFIG.TMDB_API_KEY && CONFIG.TMDB_API_KEY !== "YOUR_TMDB_API_KEY_HERE";
 
-    // Initialize App
     window.addEventListener('DOMContentLoaded', () => {
       renderSkeletons();
       if (!isApiConfigured()) {
@@ -402,7 +391,6 @@
       `).join('');
     }
 
-    // Fetch Movies from TMDB or Fallback to Demo
     async function fetchMovies(category = 'trending', query = '') {
       document.getElementById('loader').classList.remove('hidden');
       document.getElementById('movieGrid').classList.add('hidden');
@@ -488,7 +476,6 @@
       }).join('');
     }
 
-    // Category & Search Handlers
     function switchCategory(cat, btn) {
       document.querySelectorAll('.cat-btn').forEach(b => {
         b.className = 'cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 transition shrink-0';
@@ -530,13 +517,18 @@
       fetchMovies('trending');
     }
 
-    // Open Movie Details Modal
+    // Open Movie Details Modal & Start Auto-Search
     async function openMovieDetails(movie) {
       stopTorrent();
+      activeMovieObj = movie;
+      autoFetchToken++;
+
       document.getElementById('trailerBox').classList.add('hidden');
       document.getElementById('trailerIframe').src = '';
       document.getElementById('trailerBtnContainer').innerHTML = '';
       document.getElementById('modalCast').innerHTML = '';
+      document.getElementById('qualityButtonsList').innerHTML = '';
+      document.getElementById('movieMagnetInput').value = movie.sample_magnet || '';
 
       const poster = movie.isDemo ? movie.poster_path : (movie.poster_path ? CONFIG.TMDB_IMG_W500 + movie.poster_path : '');
       const backdrop = movie.isDemo ? movie.backdrop_path : (movie.backdrop_path ? CONFIG.TMDB_IMG_ORIG + movie.backdrop_path : poster);
@@ -550,13 +542,12 @@
       document.getElementById('modalRuntime').textContent = movie.isDemo ? '15 min (Open Movie)' : 'HD';
       document.getElementById('modalGenres').textContent = '';
 
-      // Pre-fill demo magnet if available
-      document.getElementById('movieMagnetInput').value = movie.sample_magnet || '';
-
       document.getElementById('movieModal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
 
-      // Fetch Full Credits & Trailer if TMDB API is active
+      // Auto fetch magnet/qualities right away
+      autoFetchTorrentsForMovie(movie, autoFetchToken);
+
       if (isApiConfigured() && !movie.isDemo) {
         try {
           const res = await fetch(`${CONFIG.TMDB_BASE_URL}/movie/${movie.id}?api_key=${CONFIG.TMDB_API_KEY}&append_to_response=credits,videos`);
@@ -565,7 +556,6 @@
           if (details.runtime) document.getElementById('modalRuntime').textContent = `${details.runtime} min`;
           if (details.genres) document.getElementById('modalGenres').textContent = details.genres.map(g => g.name).join(', ');
 
-          // Trailer
           const trailer = details.videos?.results?.find(v => v.site === 'YouTube' && v.type === 'Trailer');
           if (trailer) {
             document.getElementById('trailerBtnContainer').innerHTML = `
@@ -576,7 +566,6 @@
             lucide.createIcons();
           }
 
-          // Cast
           const cast = details.credits?.cast?.slice(0, 10) || [];
           document.getElementById('modalCast').innerHTML = cast.map(c => `
             <div class="w-20 shrink-0 text-center">
@@ -587,6 +576,128 @@
           `).join('');
         } catch (e) { console.error(e); }
       }
+    }
+
+    // =========================================================
+    // AUTO-SEARCH TORRENT QUALITIES & MAGNET LINKS
+    // =========================================================
+    function triggerAutoFetchCurrentMovie() {
+      if (!activeMovieObj) return;
+      autoFetchToken++;
+      autoFetchTorrentsForMovie(activeMovieObj, autoFetchToken);
+    }
+
+    function setAutoStatus(type, text) {
+      const statusEl = document.getElementById('autoFetchStatus');
+      const dotColor = type === 'success' ? 'bg-emerald-400' : (type === 'loading' ? 'bg-amber-400 animate-pulse' : 'bg-zinc-500');
+      statusEl.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span><span>${text}</span>`;
+    }
+
+    function buildMagnetFromHash(hash, dn) {
+      return `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(dn)}${CONFIG.DEFAULT_TRACKER_PARAMS}`;
+    }
+
+    async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { signal: controller.signal });
+        clearTimeout(id);
+        if (!resp.ok) return null;
+        return await resp.json();
+      } catch (e) {
+        clearTimeout(id);
+        return null;
+      }
+    }
+
+    async function autoFetchTorrentsForMovie(movie, token) {
+      const listEl = document.getElementById('qualityButtonsList');
+      listEl.innerHTML = '';
+      setAutoStatus('loading', `Searching torrents for "${movie.title}"...`);
+
+      // If demo movie already has a magnet, show it immediately as a quality option
+      if (movie.isDemo && movie.sample_magnet) {
+        renderQualityButtons([{
+          quality: 'HD Stream',
+          size: 'Open Movie',
+          seeds: 'WebRTC',
+          magnet: movie.sample_magnet
+        }], movie.title);
+        setAutoStatus('success', 'Demo torrent link auto-set! Ready to play.');
+        return;
+      }
+
+      const year = movie.release_date ? movie.release_date.split('-')[0] : '';
+      const queryTerm = encodeURIComponent(`${movie.title} ${year}`.trim());
+
+      // Public torrent index endpoints via CORS proxy (best-effort)
+      const endpoints = [
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://yts.mx/api/v2/list_movies.json?query_term=${queryTerm}`)}`,
+        `https://corsproxy.io/?${encodeURIComponent(`https://yts.mx/api/v2/list_movies.json?query_term=${queryTerm}`)}`
+      ];
+
+      let sources = [];
+      for (const ep of endpoints) {
+        if (token !== autoFetchToken) return;
+        const data = await fetchJsonWithTimeout(ep, 4500);
+        if (data?.data?.movies?.length) {
+          const matched = data.data.movies[0];
+          const dn = `${matched.title_long || movie.title}`;
+          if (Array.isArray(matched.torrents) && matched.torrents.length > 0) {
+            sources = matched.torrents
+              .filter(t => t.hash)
+              .map(t => ({
+                quality: t.quality || 'HD',
+                size: t.size || '',
+                seeds: t.seeds ?? 0,
+                magnet: buildMagnetFromHash(t.hash, `${dn} [${t.quality || ''}]`)
+              }))
+              .sort((a, b) => (b.seeds || 0) - (a.seeds || 0));
+            break;
+          }
+        }
+      }
+
+      if (token !== autoFetchToken) return;
+
+      if (sources.length > 0) {
+        renderQualityButtons(sources, movie.title);
+        // Auto-select best seeded option into input box
+        document.getElementById('movieMagnetInput').value = sources[0].magnet;
+        setAutoStatus('success', `Found ${sources.length} qualities! Auto-set ${sources[0].quality} (${sources[0].seeds} seeds).`);
+      } else {
+        setAutoStatus('idle', 'Auto-search found no direct match — paste any Magnet Link below to play.');
+      }
+    }
+
+    function renderQualityButtons(sources, title) {
+      const listEl = document.getElementById('qualityButtonsList');
+      listEl.innerHTML = sources.map((src, idx) => `
+        <button 
+          type="button"
+          onclick='selectQualityMagnet("${src.magnet.replace(/'/g, "&#39;")}", this)'
+          class="q-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+            idx === 0 
+              ? 'bg-rose-600/20 border-rose-500 text-rose-300' 
+              : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-600'
+          }"
+        >
+          <span>${src.quality}</span>
+          ${src.size ? `<span class="text-[10px] opacity-75">• ${src.size}</span>` : ''}
+          ${src.seeds !== undefined ? `<span class="text-[10px] text-emerald-400">▲ ${src.seeds}</span>` : ''}
+        </button>
+      `).join('');
+    }
+
+    function selectQualityMagnet(magnet, btnEl) {
+      document.querySelectorAll('.q-pill').forEach(b => {
+        b.className = 'q-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-600';
+      });
+      if (btnEl) {
+        btnEl.className = 'q-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-rose-600/20 border-rose-500 text-rose-300';
+      }
+      document.getElementById('movieMagnetInput').value = magnet;
     }
 
     function toggleTrailer(ytKey) {
@@ -602,6 +713,7 @@
     }
 
     function closeMovieModal() {
+      autoFetchToken++;
       stopTorrent();
       document.getElementById('trailerIframe').src = '';
       document.getElementById('movieModal').classList.add('hidden');
@@ -614,7 +726,7 @@
     async function pasteClipboardMagnet() {
       try {
         const text = await navigator.clipboard.readText();
-        document.getElementById('movieMagnetInput').value = text;
+        document.getElementById('movieMagnetInput').value = text.trim();
       } catch (e) {
         alert('Clipboard access denied. Please paste manually.');
       }
@@ -632,7 +744,7 @@
     function startTorrentAction(mode) {
       const magnet = document.getElementById('movieMagnetInput').value.trim();
       if (!magnet.startsWith('magnet:')) {
-        alert('කරුණාකර මුලින්ම Magnet link එකක් paste කරන්න.');
+        alert('කරුණාකර Magnet link එකක් select කරන්න හෝ paste කරන්න.');
         return;
       }
 
@@ -666,7 +778,6 @@
       currentTorrent = wtClient.add(magnet, { announce: CONFIG.TRACKERS }, (torrent) => {
         document.getElementById('torrentStatusText').textContent = `Connected: ${torrent.name}`;
 
-        // Find largest video file (.mp4, .webm, .mkv)
         const file = torrent.files.find(f => /\.(mp4|webm|mkv|mov)$/i.test(f.name)) || torrent.files[0];
 
         if (!file) {
@@ -674,7 +785,6 @@
           return;
         }
 
-        // Stream directly into HTML5 Video Element
         const videoEl = document.getElementById('torrentVideo');
         file.renderTo(videoEl, { autoplay: true, controls: true }, (err) => {
           if (err) {
@@ -685,7 +795,6 @@
           videoEl.classList.remove('hidden');
         });
 
-        // Prepare Save Link if in "Download & Play" mode
         if (mode === 'download_play') {
           file.getBlobURL((err, url) => {
             if (!err && url) {
@@ -693,7 +802,6 @@
               saveBtn.download = file.name;
               saveBtn.classList.remove('hidden');
               
-              // Auto trigger download to device when finished
               if (!autoSaved) {
                 autoSaved = true;
                 saveBtn.click();
@@ -702,7 +810,6 @@
           });
         }
 
-        // Update Stats
         statsInterval = setInterval(() => {
           if (!currentTorrent) return;
           const pct = (torrent.progress * 100).toFixed(1);
@@ -727,7 +834,6 @@
       document.getElementById('playerContainer').classList.add('hidden');
     }
 
-    // Custom Direct Magnet Modal
     function openCustomMagnetModal() {
       document.getElementById('customMagnetModal').classList.remove('hidden');
     }
