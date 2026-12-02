@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CineStream - Movies & Torrent Player</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- WebTorrent Browser Engine -->
+  <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #e11d48; }
+
+    .glass {
+      background: rgba(24, 24, 27, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .movie-card:hover .movie-poster {
+      transform: scale(1.06);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-rose-600 selection:text-white">
+
+  <!-- =========================================================
+       CONFIGURATION: ඔයාගේ TMDB API KEY එක පහත තැනට PASTE කරන්න
+       ========================================================= -->
+  <script>
+    const CONFIG = {
+      TMDB_API_KEY: "7ac9e0d186d65b0be1d531b3c6307f79", // <-- මෙතනට ඔයාගේ API Key එක දාන්න
+      TMDB_BASE_URL: "https://api.themoviedb.org/3",
+      TMDB_IMG_W500: "https://image.tmdb.org/t/p/w500",
+      TMDB_IMG_ORIG: "https://image.tmdb.org/t/p/original",
+      // Public WebRTC Trackers for browser streaming
+      TRACKERS: [
+        "wss://tracker.openwebtorrent.com",
+        "wss://tracker.btorrent.xyz",
+        "wss://tracker.fastcast.nz"
+      ]
+    };
+  </script>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <div onclick="resetHome()" class="flex items-center gap-2.5 cursor-pointer shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-600/30">
+          <i data-lucide="play" class="w-5 h-5 text-white fill-white"></i>
+        </div>
+        <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
+          Cine<span class="text-rose-500">Stream</span>
+        </span>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex-1 max-w-md relative">
+        <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input 
+          id="searchInput"
+          type="text" 
+          placeholder="Search movies (e.g., Interstellar, Dune)..." 
+          class="w-full bg-zinc-900/90 border border-zinc-800 focus:border-rose-500 rounded-full pl-10 pr-9 py-2 text-sm text-white placeholder-zinc-500 outline-none transition"
+        />
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Custom Magnet Button -->
+      <button onclick="openCustomMagnetModal()" class="shrink-0 flex items-center gap-1.5 bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition">
+        <i data-lucide="magnet" class="w-4 h-4 text-rose-500"></i>
+        <span class="hidden sm:inline">Magnet Link</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- API Key Notice Banner (Shows only if API key is not set) -->
+  <div id="demoBanner" class="hidden bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-xs text-amber-300">
+    ⚠️ <strong>Demo Mode:</strong> Live movies search කරන්න code එකේ <code class="bg-black/40 px-1.5 py-0.5 rounded">TMDB_API_KEY</code> එකට ඔයාගේ key එක දාන්න. දැනට Sample Movies පෙන්වයි.
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    
+    <!-- Hero Featured Banner -->
+    <section id="heroSection" class="relative rounded-3xl overflow-hidden mb-8 border border-zinc-800/80 shadow-2xl min-h-[320px] sm:min-h-[420px] flex items-end">
+      <img id="heroBackdrop" src="" alt="Featured" class="absolute inset-0 w-full h-full object-cover object-center opacity-50 transition-all duration-700" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-transparent"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/40 to-transparent"></div>
+      
+      <div class="relative z-10 p-6 sm:p-10 max-w-2xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-600/20 text-rose-400 border border-rose-500/30 mb-3">
+          <i data-lucide="flame" class="w-3.5 h-3.5"></i> Trending Now
+        </span>
+        <h1 id="heroTitle" class="text-2xl sm:text-4xl font-extrabold text-white mb-2 leading-tight">Loading...</h1>
+        <p id="heroOverview" class="text-zinc-300 text-xs sm:text-sm line-clamp-2 sm:line-clamp-3 mb-5"></p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="heroWatchBtn" class="flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-rose-600/30 transition text-sm">
+            <i data-lucide="play" class="w-4 h-4 fill-white"></i> Watch & Details
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Tabs -->
+    <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-4">
+      <button onclick="switchCategory('trending', this)" class="cat-btn active px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-rose-600 text-white transition shrink-0">Trending</button>
+      <button onclick="switchCategory('popular', this)" class="cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 transition shrink-0">Popular</button>
+      <button onclick="switchCategory('top_rated', this)" class="cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 transition shrink-0">Top Rated</button>
+      <button onclick="switchCategory('upcoming', this)" class="cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 transition shrink-0">Upcoming</button>
+    </div>
+
+    <!-- Section Title -->
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="gridHeading" class="text-lg sm:text-xl font-bold text-white">Trending Movies</h2>
+      <span id="resultCount" class="text-xs text-zinc-500"></span>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="loader" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+      <!-- Skeleton cards injected by JS -->
+    </div>
+
+    <!-- Movie Grid -->
+    <div id="movieGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+      <!-- Movie cards injected by JS -->
+    </div>
+  </main>
+
+  <!-- =========================================================
+       MOVIE DETAILS & TORRENT STREAM MODAL
+       ========================================================= -->
+  <div id="movieModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl my-4 relative">
+      
+      <!-- Close Button -->
+      <button onclick="closeMovieModal()" class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center backdrop-blur-md transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Backdrop Header -->
+      <div class="relative h-56 sm:h-72 bg-zinc-950">
+        <img id="modalBackdrop" src="" class="w-full h-full object-cover opacity-50" />
+        <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/40 to-transparent"></div>
+      </div>
+
+      <!-- Movie Content -->
+      <div class="px-5 sm:px-8 pb-8 -mt-24 relative z-10">
+        <div class="flex flex-col sm:flex-row gap-6">
+          <!-- Poster -->
+          <img id="modalPoster" src="" class="w-32 sm:w-44 rounded-2xl shadow-2xl border-2 border-zinc-800 shrink-0 self-center sm:self-start" />
+          
+          <!-- Info -->
+          <div class="flex-1 text-center sm:text-left">
+            <h2 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-2"></h2>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs text-zinc-300 mb-4">
+              <span id="modalRating" class="flex items-center gap-1 bg-amber-500/20 text-amber-400 px-2.5 py-1 rounded-lg font-bold"></span>
+              <span id="modalYear" class="bg-zinc-800 px-2.5 py-1 rounded-lg"></span>
+              <span id="modalRuntime" class="bg-zinc-800 px-2.5 py-1 rounded-lg"></span>
+              <span id="modalGenres" class="text-zinc-400"></span>
+            </div>
+            <p id="modalOverview" class="text-zinc-300 text-sm leading-relaxed mb-5"></p>
+            
+            <!-- Trailer Button -->
+            <div id="trailerBtnContainer" class="mb-4"></div>
+          </div>
+        </div>
+
+        <!-- YouTube Trailer Embed Container -->
+        <div id="trailerBox" class="hidden mt-4 rounded-2xl overflow-hidden border border-zinc-800 aspect-video bg-black">
+          <iframe id="trailerIframe" class="w-full h-full" src="" frameborder="0" allowfullscreen></iframe>
+        </div>
+
+        <!-- Cast Section -->
+        <div class="mt-6">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-400 mb-3">Top Cast</h3>
+          <div id="modalCast" class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            <!-- Cast injected by JS -->
+          </div>
+        </div>
+
+        <!-- =========================================================
+             TORRENT STREAM & DOWNLOAD SECTION
+             ========================================================= -->
+        <div class="mt-6 pt-6 border-t border-zinc-800">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="zap" class="w-5 h-5 text-rose-500"></i>
+              Stream & Download Options
+            </h3>
+            <span class="text-xs text-zinc-400">Paste Magnet Link or Select Quality</span>
+          </div>
+
+          <!-- Magnet Link Input -->
+          <div class="mb-4">
+            <label class="block text-xs text-zinc-400 mb-1.5">Torrent Magnet Link (magnet:?xt=...)</label>
+            <div class="flex gap-2">
+              <input 
+                id="movieMagnetInput" 
+                type="text" 
+                placeholder="magnet:?xt=urn:btih:..." 
+                class="flex-1 bg-zinc-950 border border-zinc-800 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none"
+              />
+              <button onclick="pasteClipboardMagnet()" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs font-medium text-zinc-300 shrink-0">
+                Paste
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Buttons: Watch Online vs Download & Play -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- 1. Watch Online (Stream Only) -->
+            <button onclick="startTorrentAction('stream')" class="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold py-3.5 px-4 rounded-2xl transition">
+              <i data-lucide="play-circle" class="w-5 h-5 text-emerald-400"></i>
+              <div class="text-left">
+                <div class="text-sm leading-none">Watch Online</div>
+                <div class="text-[10px] text-zinc-400 mt-1">Stream without saving</div>
+              </div>
+            </button>
+
+            <!-- 2. Download & Play -->
+            <button onclick="startTorrentAction('download_play')" class="flex items-center justify-center gap-2 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-rose-600/25 transition">
+              <i data-lucide="download-cloud" class="w-5 h-5 text-white"></i>
+              <div class="text-left">
+                <div class="text-sm leading-none">Download & Play</div>
+                <div class="text-[10px] text-rose-100 mt-1">Play & Save to Device</div>
+              </div>
+            </button>
+
+            <!-- 3. External Torrent App -->
+            <button onclick="openExternalMagnet()" class="flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-semibold py-3.5 px-4 rounded-2xl transition">
+              <i data-lucide="external-link" class="w-5 h-5 text-sky-400"></i>
+              <div class="text-left">
+                <div class="text-sm leading-none">Torrent App</div>
+                <div class="text-[10px] text-zinc-500 mt-1">Flud / uTorrent / VLC</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Active Video Player & Download Progress Area -->
+          <div id="playerContainer" class="hidden mt-6 bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
+            <!-- Status Header -->
+            <div class="px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="modeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">STREAMING</span>
+                <span id="torrentStatusText" class="text-xs text-zinc-300">Connecting to peers...</span>
+              </div>
+              <button onclick="stopTorrent()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1">
+                <i data-lucide="square" class="w-3.5 h-3.5"></i> Stop
+              </button>
+            </div>
+
+            <!-- Video Element -->
+            <div id="videoWrapper" class="aspect-video bg-black flex items-center justify-center relative">
+              <video id="torrentVideo" controls autoplay playsinline class="w-full h-full hidden"></video>
+              <div id="videoLoadingState" class="text-center p-6">
+                <div class="w-10 h-10 border-4 border-rose-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                <p class="text-sm font-medium text-white">Fetching Torrent Metadata & Peers...</p>
+                <p class="text-xs text-zinc-500 mt-1">WebRTC peers සම්බන්ධ වන තෙක් මඳක් රැඳී සිටින්න</p>
+              </div>
+            </div>
+
+            <!-- Stats & Save Bar -->
+            <div class="p-4 space-y-3">
+              <!-- Progress Bar -->
+              <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+                <div id="downloadProgressBar" class="bg-gradient-to-r from-rose-500 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              
+              <div class="flex flex-wrap items-center justify-between text-xs text-zinc-400 gap-2">
+                <div class="flex items-center gap-4">
+                  <span>Progress: <strong id="statProgress" class="text-white">0%</strong></span>
+                  <span>Speed: <strong id="statSpeed" class="text-emerald-400">0 KB/s</strong></span>
+                  <span>Peers: <strong id="statPeers" class="text-sky-400">0</strong></span>
+                </div>
+                
+                <!-- Manual Save Button (for Download & Play mode) -->
+                <a id="saveFileBtn" class="hidden inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Save File Now
+                </a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Magnet Modal -->
+  <div id="customMagnetModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="magnet" class="w-5 h-5 text-rose-500"></i> Direct Magnet Player
+        </h3>
+        <button onclick="closeCustomMagnetModal()" class="text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-3">ඕනෑම Magnet Link එකක් paste කරලා කෙලින්ම Watch Online හෝ Download & Play කරන්න.</p>
+      <input id="directMagnetInput" type="text" placeholder="magnet:?xt=urn:btih:..." class="w-full bg-zinc-950 border border-zinc-800 focus:border-rose-500 rounded-xl px-3.5 py-3 text-sm text-white outline-none mb-4" />
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="launchDirectMagnet('stream')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold py-2.5 rounded-xl transition">Watch Online</button>
+        <button onclick="launchDirectMagnet('download_play')" class="bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">Download & Play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC
+       ========================================================= -->
+  <script>
+    lucide.createIcons();
+
+    let wtClient = null;
+    let currentTorrent = null;
+    let statsInterval = null;
+    let currentMode = 'stream';
+    let autoSaved = false;
+
+    // Sample Public Domain / Demo Movies (Used if TMDB API key is missing)
+    const SAMPLE_MOVIES = [
+      {
+        id: 1,
+        title: "Sintel (Open Movie)",
+        release_date: "2010-09-27",
+        vote_average: 7.8,
+        overview: "A lonely young woman, Sintel, helps and befriends a dragon, whom she calls Scales. But when he is kidnapped by an adult dragon, Sintel decides to embark on a dangerous quest to find her lost friend.",
+        poster_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/500px-Sintel_poster.jpg",
+        backdrop_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Sintel_movie_4K.jpg/1280px-Sintel_movie_4K.jpg",
+        sample_magnet: "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com",
+        isDemo: true
+      },
+      {
+        id: 2,
+        title: "Tears of Steel (Sci-Fi)",
+        release_date: "2012-09-26",
+        vote_average: 7.4,
+        overview: "In a dystopian future, a group of warriors and scientists gather at the Oude Kerk in Amsterdam to stage a crucial event from the past in a desperate attempt to rescue the world from destructive robots.",
+        poster_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Tears_of_Steel_poster.jpg/500px-Tears_of_Steel_poster.jpg",
+        backdrop_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/1280px--Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.jpg",
+        sample_magnet: "magnet:?xt=urn:btih:209c8226b299b308beaf2b9cd3fb49212dbd13ec&dn=Tears+of+Steel&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&tr=wss%3A%2F%2Ftracker.btorrent.xyz",
+        isDemo: true
+      },
+      {
+        id: 3,
+        title: "Big Buck Bunny",
+        release_date: "2008-04-10",
+        vote_average: 7.5,
+        overview: "A giant rabbit with a heart bigger than himself. When three rodents rudely harass him, something snaps... and the rabbit ain't no bunny anymore!",
+        poster_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/500px-Big_buck_bunny_poster_big.jpg",
+        backdrop_path: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Big_Buck_Bunny_thumbnail_vlc.png/1280px-Big_Buck_Bunny_thumbnail_vlc.png",
+        sample_magnet: "magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&tr=wss%3A%2F%2Ftracker.btorrent.xyz",
+        isDemo: true
+      }
+    ];
+
+    const isApiConfigured = () => CONFIG.TMDB_API_KEY && CONFIG.TMDB_API_KEY !== "YOUR_TMDB_API_KEY_HERE";
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSkeletons();
+      if (!isApiConfigured()) {
+        document.getElementById('demoBanner').classList.remove('hidden');
+      }
+      fetchMovies('trending');
+    });
+
+    function renderSkeletons() {
+      const loader = document.getElementById('loader');
+      loader.innerHTML = Array(10).fill(`
+        <div class="animate-pulse">
+          <div class="bg-zinc-800/80 aspect-[2/3] rounded-2xl mb-2.5"></div>
+          <div class="h-4 bg-zinc-800 rounded w-3/4 mb-1.5"></div>
+          <div class="h-3 bg-zinc-800 rounded w-1/2"></div>
+        </div>
+      `).join('');
+    }
+
+    // Fetch Movies from TMDB or Fallback to Demo
+    async function fetchMovies(category = 'trending', query = '') {
+      document.getElementById('loader').classList.remove('hidden');
+      document.getElementById('movieGrid').classList.add('hidden');
+
+      if (!isApiConfigured()) {
+        setTimeout(() => {
+          let list = SAMPLE_MOVIES;
+          if (query) {
+            list = SAMPLE_MOVIES.filter(m => m.title.toLowerCase().includes(query.toLowerCase()));
+          }
+          renderMovies(list);
+          if (list.length > 0 && !query) setHero(list[0]);
+        }, 400);
+        return;
+      }
+
+      try {
+        let url = '';
+        if (query) {
+          url = `${CONFIG.TMDB_BASE_URL}/search/movie?api_key=${CONFIG.TMDB_API_KEY}&query=${encodeURIComponent(query)}`;
+        } else if (category === 'trending') {
+          url = `${CONFIG.TMDB_BASE_URL}/trending/movie/week?api_key=${CONFIG.TMDB_API_KEY}`;
+        } else {
+          url = `${CONFIG.TMDB_BASE_URL}/movie/${category}?api_key=${CONFIG.TMDB_API_KEY}`;
+        }
+
+        const res = await fetch(url);
+        const data = await res.json();
+        const movies = data.results || [];
+        
+        renderMovies(movies);
+        if (movies.length > 0 && !query && category === 'trending') {
+          setHero(movies[0]);
+        }
+      } catch (err) {
+        console.error(err);
+        renderMovies(SAMPLE_MOVIES);
+      }
+    }
+
+    function setHero(movie) {
+      const backdrop = movie.isDemo ? movie.backdrop_path : (movie.backdrop_path ? CONFIG.TMDB_IMG_ORIG + movie.backdrop_path : '');
+      document.getElementById('heroBackdrop').src = backdrop;
+      document.getElementById('heroTitle').textContent = movie.title;
+      document.getElementById('heroOverview').textContent = movie.overview;
+      document.getElementById('heroWatchBtn').onclick = () => openMovieDetails(movie);
+    }
+
+    function renderMovies(movies) {
+      const loader = document.getElementById('loader');
+      const grid = document.getElementById('movieGrid');
+      loader.classList.add('hidden');
+      grid.classList.remove('hidden');
+      document.getElementById('resultCount').textContent = `${movies.length} movies`;
+
+      if (movies.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-zinc-500">No movies found. Try another search term.</div>`;
+        return;
+      }
+
+      grid.innerHTML = movies.map(movie => {
+        const poster = movie.isDemo 
+          ? movie.poster_path 
+          : (movie.poster_path ? CONFIG.TMDB_IMG_W500 + movie.poster_path : 'https://via.placeholder.com/500x750/18181b/71717a?text=No+Poster');
+        const year = movie.release_date ? movie.release_date.split('-')[0] : 'N/A';
+        const rating = movie.vote_average ? movie.vote_average.toFixed(1) : 'NR';
+
+        return `
+          <div onclick='openMovieDetails(${JSON.stringify(movie).replace(/'/g, "&#39;")})' class="movie-card group cursor-pointer">
+            <div class="relative aspect-[2/3] rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 mb-2.5 shadow-lg">
+              <img src="${poster}" loading="lazy" alt="${movie.title}" class="movie-poster w-full h-full object-cover transition-transform duration-500" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                <span class="w-full py-2 rounded-xl bg-rose-600 text-white text-xs font-bold text-center shadow-lg">Watch & Download</span>
+              </div>
+              <div class="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-lg text-xs font-bold text-amber-400 flex items-center gap-1">
+                ★ ${rating}
+              </div>
+            </div>
+            <h3 class="font-bold text-sm text-zinc-100 group-hover:text-rose-400 transition truncate">${movie.title}</h3>
+            <p class="text-xs text-zinc-500">${year}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Category & Search Handlers
+    function switchCategory(cat, btn) {
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        b.className = 'cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 transition shrink-0';
+      });
+      btn.className = 'cat-btn active px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-rose-600 text-white transition shrink-0';
+      
+      const titles = { trending: 'Trending Movies', popular: 'Popular Movies', top_rated: 'Top Rated Movies', upcoming: 'Upcoming Movies' };
+      document.getElementById('gridHeading').textContent = titles[cat];
+      document.getElementById('heroSection').classList.remove('hidden');
+      fetchMovies(cat);
+    }
+
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const q = e.target.value.trim();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        if (q) {
+          document.getElementById('heroSection').classList.add('hidden');
+          document.getElementById('gridHeading').textContent = `Search Results for "${q}"`;
+          fetchMovies('', q);
+        } else {
+          resetHome();
+        }
+      }, 450);
+    });
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      resetHome();
+    }
+
+    function resetHome() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('heroSection').classList.remove('hidden');
+      document.getElementById('gridHeading').textContent = 'Trending Movies';
+      fetchMovies('trending');
+    }
+
+    // Open Movie Details Modal
+    async function openMovieDetails(movie) {
+      stopTorrent();
+      document.getElementById('trailerBox').classList.add('hidden');
+      document.getElementById('trailerIframe').src = '';
+      document.getElementById('trailerBtnContainer').innerHTML = '';
+      document.getElementById('modalCast').innerHTML = '';
+
+      const poster = movie.isDemo ? movie.poster_path : (movie.poster_path ? CONFIG.TMDB_IMG_W500 + movie.poster_path : '');
+      const backdrop = movie.isDemo ? movie.backdrop_path : (movie.backdrop_path ? CONFIG.TMDB_IMG_ORIG + movie.backdrop_path : poster);
+
+      document.getElementById('modalPoster').src = poster;
+      document.getElementById('modalBackdrop').src = backdrop;
+      document.getElementById('modalTitle').textContent = movie.title;
+      document.getElementById('modalRating').textContent = `★ ${movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}`;
+      document.getElementById('modalYear').textContent = movie.release_date ? movie.release_date.split('-')[0] : 'N/A';
+      document.getElementById('modalOverview').textContent = movie.overview || 'No summary available.';
+      document.getElementById('modalRuntime').textContent = movie.isDemo ? '15 min (Open Movie)' : 'HD';
+      document.getElementById('modalGenres').textContent = '';
+
+      // Pre-fill demo magnet if available
+      document.getElementById('movieMagnetInput').value = movie.sample_magnet || '';
+
+      document.getElementById('movieModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      // Fetch Full Credits & Trailer if TMDB API is active
+      if (isApiConfigured() && !movie.isDemo) {
+        try {
+          const res = await fetch(`${CONFIG.TMDB_BASE_URL}/movie/${movie.id}?api_key=${CONFIG.TMDB_API_KEY}&append_to_response=credits,videos`);
+          const details = await res.json();
+
+          if (details.runtime) document.getElementById('modalRuntime').textContent = `${details.runtime} min`;
+          if (details.genres) document.getElementById('modalGenres').textContent = details.genres.map(g => g.name).join(', ');
+
+          // Trailer
+          const trailer = details.videos?.results?.find(v => v.site === 'YouTube' && v.type === 'Trailer');
+          if (trailer) {
+            document.getElementById('trailerBtnContainer').innerHTML = `
+              <button onclick="toggleTrailer('${trailer.key}')" class="inline-flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold px-4 py-2 rounded-xl border border-zinc-700 transition">
+                <i data-lucide="youtube" class="w-4 h-4 text-red-500"></i> Watch Official Trailer
+              </button>
+            `;
+            lucide.createIcons();
+          }
+
+          // Cast
+          const cast = details.credits?.cast?.slice(0, 10) || [];
+          document.getElementById('modalCast').innerHTML = cast.map(c => `
+            <div class="w-20 shrink-0 text-center">
+              <img src="${c.profile_path ? CONFIG.TMDB_IMG_W500 + c.profile_path : 'https://via.placeholder.com/150/27272a/71717a?text=Actor'}" class="w-16 h-16 rounded-full object-cover mx-auto mb-1.5 border border-zinc-700" />
+              <p class="text-[11px] font-semibold text-zinc-200 truncate">${c.name}</p>
+              <p class="text-[10px] text-zinc-500 truncate">${c.character}</p>
+            </div>
+          `).join('');
+        } catch (e) { console.error(e); }
+      }
+    }
+
+    function toggleTrailer(ytKey) {
+      const box = document.getElementById('trailerBox');
+      const iframe = document.getElementById('trailerIframe');
+      if (box.classList.contains('hidden')) {
+        iframe.src = `https://www.youtube.com/embed/${ytKey}?autoplay=1`;
+        box.classList.remove('hidden');
+      } else {
+        iframe.src = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    function closeMovieModal() {
+      stopTorrent();
+      document.getElementById('trailerIframe').src = '';
+      document.getElementById('movieModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // =========================================================
+    // WEBTORRENT STREAMING & DOWNLOAD LOGIC
+    // =========================================================
+    async function pasteClipboardMagnet() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('movieMagnetInput').value = text;
+      } catch (e) {
+        alert('Clipboard access denied. Please paste manually.');
+      }
+    }
+
+    function openExternalMagnet() {
+      const magnet = document.getElementById('movieMagnetInput').value.trim();
+      if (!magnet.startsWith('magnet:')) {
+        alert('කරුණාකර නිවැරදි Magnet link එකක් (magnet:?xt=...) ඇතුළත් කරන්න.');
+        return;
+      }
+      window.location.href = magnet;
+    }
+
+    function startTorrentAction(mode) {
+      const magnet = document.getElementById('movieMagnetInput').value.trim();
+      if (!magnet.startsWith('magnet:')) {
+        alert('කරුණාකර මුලින්ම Magnet link එකක් paste කරන්න.');
+        return;
+      }
+
+      stopTorrent();
+      currentMode = mode;
+      autoSaved = false;
+
+      const playerContainer = document.getElementById('playerContainer');
+      const modeBadge = document.getElementById('modeBadge');
+      const saveBtn = document.getElementById('saveFileBtn');
+
+      playerContainer.classList.remove('hidden');
+      document.getElementById('videoLoadingState').classList.remove('hidden');
+      document.getElementById('torrentVideo').classList.add('hidden');
+      saveBtn.classList.add('hidden');
+
+      if (mode === 'download_play') {
+        modeBadge.textContent = 'DOWNLOAD & PLAY';
+        modeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white';
+      } else {
+        modeBadge.textContent = 'WATCH ONLINE (STREAM)';
+        modeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white';
+      }
+
+      if (!wtClient) {
+        wtClient = new WebTorrent();
+      }
+
+      document.getElementById('torrentStatusText').textContent = 'Connecting to WebRTC trackers...';
+
+      currentTorrent = wtClient.add(magnet, { announce: CONFIG.TRACKERS }, (torrent) => {
+        document.getElementById('torrentStatusText').textContent = `Connected: ${torrent.name}`;
+
+        // Find largest video file (.mp4, .webm, .mkv)
+        const file = torrent.files.find(f => /\.(mp4|webm|mkv|mov)$/i.test(f.name)) || torrent.files[0];
+
+        if (!file) {
+          document.getElementById('torrentStatusText').textContent = 'No playable video file found in torrent.';
+          return;
+        }
+
+        // Stream directly into HTML5 Video Element
+        const videoEl = document.getElementById('torrentVideo');
+        file.renderTo(videoEl, { autoplay: true, controls: true }, (err) => {
+          if (err) {
+            document.getElementById('torrentStatusText').textContent = 'Browser format unsupported. Try External Torrent App.';
+            return;
+          }
+          document.getElementById('videoLoadingState').classList.add('hidden');
+          videoEl.classList.remove('hidden');
+        });
+
+        // Prepare Save Link if in "Download & Play" mode
+        if (mode === 'download_play') {
+          file.getBlobURL((err, url) => {
+            if (!err && url) {
+              saveBtn.href = url;
+              saveBtn.download = file.name;
+              saveBtn.classList.remove('hidden');
+              
+              // Auto trigger download to device when finished
+              if (!autoSaved) {
+                autoSaved = true;
+                saveBtn.click();
+              }
+            }
+          });
+        }
+
+        // Update Stats
+        statsInterval = setInterval(() => {
+          if (!currentTorrent) return;
+          const pct = (torrent.progress * 100).toFixed(1);
+          const speed = (torrent.downloadSpeed / (1024 * 1024)).toFixed(2);
+          document.getElementById('downloadProgressBar').style.width = `${pct}%`;
+          document.getElementById('statProgress').textContent = `${pct}%`;
+          document.getElementById('statSpeed').textContent = `${speed} MB/s`;
+          document.getElementById('statPeers').textContent = torrent.numPeers;
+        }, 1000);
+      });
+    }
+
+    function stopTorrent() {
+      if (statsInterval) clearInterval(statsInterval);
+      if (currentTorrent) {
+        try { currentTorrent.destroy(); } catch (e) {}
+        currentTorrent = null;
+      }
+      const videoEl = document.getElementById('torrentVideo');
+      videoEl.pause();
+      videoEl.src = '';
+      document.getElementById('playerContainer').classList.add('hidden');
+    }
+
+    // Custom Direct Magnet Modal
+    function openCustomMagnetModal() {
+      document.getElementById('customMagnetModal').classList.remove('hidden');
+    }
+    function closeCustomMagnetModal() {
+      document.getElementById('customMagnetModal').classList.add('hidden');
+    }
+    function launchDirectMagnet(mode) {
+      const magnet = document.getElementById('directMagnetInput').value.trim();
+      if (!magnet.startsWith('magnet:')) {
+        alert('කරුණාකර නිවැරදි Magnet link එකක් දාන්න.');
+        return;
+      }
+      closeCustomMagnetModal();
+      openMovieDetails({
+        title: 'Custom Torrent Stream',
+        overview: 'Playing directly from custom magnet link.',
+        poster_path: 'https://via.placeholder.com/500x750/18181b/e11d48?text=Magnet+Stream',
+        backdrop_path: '',
+        sample_magnet: magnet,
+        isDemo: true
+      });
+      setTimeout(() => startTorrentAction(mode), 300);
+    }
+  </script>
+</body>
+</html>
