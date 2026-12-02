@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CineStream - Movies & Torrent Player</title>
+  <title>CineStream - Movies, Torrent & Sinhala Subs</title>
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -14,12 +14,12 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Google Fonts (Includes Noto Sans Sinhala for crisp Sinhala subtitles) -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', sans-serif;
       background-color: #09090b;
       color: #f4f4f5;
       overflow-x: hidden;
@@ -40,6 +40,17 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Subtitle Styling */
+    video::cue {
+      font-family: 'Noto Sans Sinhala', 'Plus Jakarta Sans', sans-serif;
+      background-color: rgba(0, 0, 0, 0.78);
+      color: #ffffff;
+      line-height: 1.45;
+    }
+    .sub-sm video::cue { font-size: 15px; }
+    .sub-md video::cue { font-size: 20px; }
+    .sub-lg video::cue { font-size: 26px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-rose-600 selection:text-white">
@@ -64,12 +75,12 @@
 
   <!-- Navbar -->
   <header class="sticky top-0 z-40 glass border-b border-zinc-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div onclick="resetHome()" class="flex items-center gap-2.5 cursor-pointer shrink-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5">
+      <div onclick="resetHome()" class="flex items-center gap-2 cursor-pointer shrink-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-600/30">
           <i data-lucide="play" class="w-5 h-5 text-white fill-white"></i>
         </div>
-        <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
+        <span class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
           Cine<span class="text-rose-500">Stream</span>
         </span>
       </div>
@@ -79,18 +90,24 @@
         <input 
           id="searchInput"
           type="text" 
-          placeholder="Search movies (e.g., Interstellar, Dune)..." 
-          class="w-full bg-zinc-900/90 border border-zinc-800 focus:border-rose-500 rounded-full pl-10 pr-9 py-2 text-sm text-white placeholder-zinc-500 outline-none transition"
+          placeholder="Search movies..." 
+          class="w-full bg-zinc-900/90 border border-zinc-800 focus:border-rose-500 rounded-full pl-10 pr-8 py-2 text-sm text-white placeholder-zinc-500 outline-none transition"
         />
         <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <button onclick="openCustomMagnetModal()" class="shrink-0 flex items-center gap-1.5 bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition">
-        <i data-lucide="magnet" class="w-4 h-4 text-rose-500"></i>
-        <span class="hidden sm:inline">Magnet Link</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openLocalPlayerModal()" class="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-full transition">
+          <i data-lucide="folder-open" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden md:inline">Local File</span>
+        </button>
+        <button onclick="openCustomMagnetModal()" class="flex items-center gap-1.5 bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-full transition">
+          <i data-lucide="magnet" class="w-4 h-4 text-rose-500"></i>
+          <span class="hidden sm:inline">Magnet</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -103,7 +120,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
     
     <!-- Hero Featured Banner -->
-    <section id="heroSection" class="relative rounded-3xl overflow-hidden mb-8 border border-zinc-800/80 shadow-2xl min-h-[320px] sm:min-h-[420px] flex items-end">
+    <section id="heroSection" class="relative rounded-3xl overflow-hidden mb-8 border border-zinc-800/80 shadow-2xl min-h-[300px] sm:min-h-[400px] flex items-end">
       <img id="heroBackdrop" src="" alt="Featured" class="absolute inset-0 w-full h-full object-cover object-center opacity-50 transition-all duration-700" />
       <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-transparent"></div>
       <div class="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/40 to-transparent"></div>
@@ -144,7 +161,7 @@
   </main>
 
   <!-- =========================================================
-       MOVIE DETAILS & TORRENT STREAM MODAL
+       MOVIE DETAILS, SUBTITLES & PLAYBACK MODAL
        ========================================================= -->
   <div id="movieModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
     <div class="max-w-4xl mx-auto bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl my-4 relative">
@@ -153,7 +170,7 @@
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <div class="relative h-56 sm:h-72 bg-zinc-950">
+      <div class="relative h-52 sm:h-72 bg-zinc-950">
         <img id="modalBackdrop" src="" class="w-full h-full object-cover opacity-50" />
         <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/40 to-transparent"></div>
       </div>
@@ -187,18 +204,18 @@
         </div>
 
         <!-- =========================================================
-             STREAM & DOWNLOAD OPTIONS (AUTO + MANUAL)
+             STREAM, DOWNLOAD, TORRENT APP & LOCAL FILE SECTION
              ========================================================= -->
         <div class="mt-6 pt-6 border-t border-zinc-800">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="zap" class="w-5 h-5 text-rose-500"></i>
-                Stream & Download Options
+                Play & Download Options (3 Modes)
               </h3>
-              <p class="text-xs text-zinc-400 mt-0.5">Paste Magnet Link or Select Quality</p>
+              <p class="text-xs text-zinc-400 mt-0.5">WebRTC Stream • Download / Torrent App • Local Device File</p>
             </div>
-            <button onclick="triggerAutoFetchCurrentMovie()" id="retryAutoFetchBtn" class="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3 py-1.5 rounded-xl transition">
+            <button onclick="triggerAutoFetchCurrentMovie()" class="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3 py-1.5 rounded-xl transition">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Auto-Find Magnet
             </button>
           </div>
@@ -212,7 +229,7 @@
             <div id="qualityButtonsList" class="flex flex-wrap gap-2"></div>
           </div>
 
-          <!-- Manual Magnet Link Input (Always Available as Fallback / Custom Override) -->
+          <!-- Manual Magnet Link Input -->
           <div class="mb-4">
             <label class="block text-xs text-zinc-400 mb-1.5">Torrent Magnet Link (magnet:?xt=...)</label>
             <div class="flex gap-2">
@@ -228,13 +245,13 @@
             </div>
           </div>
 
-          <!-- Action Buttons: Watch Online, Download & Play, Torrent App -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Mode Buttons Row 1: Watch Online, Download & Play, Torrent App -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
             <button onclick="startTorrentAction('stream')" class="flex items-center justify-center gap-2.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold py-3.5 px-4 rounded-2xl transition">
               <i data-lucide="play-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
               <div class="text-left">
                 <div class="text-sm leading-none">Watch Online</div>
-                <div class="text-[10px] text-zinc-400 mt-1">Stream without saving</div>
+                <div class="text-[10px] text-zinc-400 mt-1">Browser WebRTC stream</div>
               </div>
             </button>
 
@@ -242,7 +259,7 @@
               <i data-lucide="download-cloud" class="w-5 h-5 text-white shrink-0"></i>
               <div class="text-left">
                 <div class="text-sm leading-none">Download & Play</div>
-                <div class="text-[10px] text-rose-100 mt-1">Play & Save to Device</div>
+                <div class="text-[10px] text-rose-100 mt-1">Stream & save file</div>
               </div>
             </button>
 
@@ -250,9 +267,83 @@
               <i data-lucide="external-link" class="w-5 h-5 text-sky-400 shrink-0"></i>
               <div class="text-left">
                 <div class="text-sm leading-none">Torrent App</div>
-                <div class="text-[10px] text-zinc-500 mt-1">Flud / uTorrent / VLC</div>
+                <div class="text-[10px] text-zinc-500 mt-1">Flud / LibreTorrent / VLC</div>
               </div>
             </button>
+          </div>
+
+          <!-- Mode Row 2: Play Local File from Device Memory -->
+          <div class="bg-zinc-950/90 border border-zinc-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <i data-lucide="hard-drive" class="w-4 h-4 text-amber-400"></i>
+              </div>
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-white">Play from Device Memory (Local File)</div>
+                <div class="text-[11px] text-zinc-400">Phone/PC storage එකේ තියෙන movie file එකක් (.mp4 / .webm / .mkv) select කරන්න</div>
+              </div>
+            </div>
+            <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs px-4 py-2.5 rounded-xl transition shrink-0">
+              <i data-lucide="upload" class="w-4 h-4"></i> Choose Movie File
+              <input id="modalLocalFileInput" type="file" accept="video/*,.mkv,.mp4,.webm,.mov" onchange="playLocalMovieFromInput(this)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- =========================================================
+               FULL SUBTITLES (SINHALA / ENGLISH .SRT & .VTT) PANEL
+               ========================================================= -->
+          <div class="mt-4 bg-zinc-950/90 border border-zinc-800 rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="subtitles" class="w-4 h-4 text-emerald-400"></i>
+                <h4 class="text-xs sm:text-sm font-bold text-white">Subtitles (සිංහල / English • .SRT / .VTT)</h4>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="searchSinhalaSubsForActiveMovie()" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg transition">
+                  <i data-lucide="search" class="w-3 h-3"></i> Find Sinhala Sub
+                </button>
+                <button type="button" id="toggleSubBtn" onclick="toggleSubtitlesTrack()" class="text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-lg transition">
+                  Sub: ON
+                </button>
+                <select id="subSizeSelect" onchange="changeSubtitleSize(this.value)" class="text-[11px] bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-lg px-2 py-1 outline-none">
+                  <option value="sub-sm">Small</option>
+                  <option value="sub-md" selected>Medium</option>
+                  <option value="sub-lg">Large</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Upload .srt / .vtt file -->
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">1. Upload Subtitle File (.srt or .vtt)</label>
+                <input 
+                  id="subFileInput" 
+                  type="file" 
+                  accept=".srt,.vtt,text/vtt" 
+                  onchange="handleSubtitleFileUpload(this)"
+                  class="w-full text-xs text-zinc-300 file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 bg-zinc-900 border border-zinc-800 rounded-xl cursor-pointer"
+                />
+              </div>
+
+              <!-- Paste Subtitle Text (Sinhala / SRT / VTT) -->
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">2. Or Paste Sinhala / SRT / VTT Subtitle Text</label>
+                <div class="flex gap-2">
+                  <textarea 
+                    id="subTextInput" 
+                    rows="2" 
+                    placeholder="1&#10;00:00:05,000 --> 00:00:08,000&#10;ආයුබෝවන්! සිංහල උපසිරැසි..." 
+                    class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white outline-none resize-none"
+                  ></textarea>
+                  <button type="button" onclick="applyPastedSubtitle()" class="px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shrink-0 transition">
+                    Apply
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="subStatusMsg" class="text-[11px] text-zinc-400 mt-2">No subtitle loaded yet. (සිංහල .srt/.vtt file එකක් upload කරන්න හෝ paste කරන්න)</div>
           </div>
 
           <!-- Active Video Player & Download Progress Area -->
@@ -260,23 +351,23 @@
             <div class="px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span id="modeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">STREAMING</span>
-                <span id="torrentStatusText" class="text-xs text-zinc-300">Connecting to peers...</span>
+                <span id="torrentStatusText" class="text-xs text-zinc-300">Connecting...</span>
               </div>
-              <button onclick="stopTorrent()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1">
+              <button onclick="stopPlayback()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1">
                 <i data-lucide="square" class="w-3.5 h-3.5"></i> Stop
               </button>
             </div>
 
-            <div id="videoWrapper" class="aspect-video bg-black flex items-center justify-center relative">
-              <video id="torrentVideo" controls autoplay playsinline class="w-full h-full hidden"></video>
+            <div id="videoWrapper" class="sub-md aspect-video bg-black flex items-center justify-center relative">
+              <video id="torrentVideo" controls autoplay playsinline crossorigin="anonymous" class="w-full h-full hidden"></video>
               <div id="videoLoadingState" class="text-center p-6">
                 <div class="w-10 h-10 border-4 border-rose-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-                <p class="text-sm font-medium text-white">Fetching Torrent Metadata & Peers...</p>
-                <p class="text-xs text-zinc-500 mt-1">WebRTC peers සම්බන්ධ වන තෙක් මඳක් රැඳී සිටින්න</p>
+                <p class="text-sm font-medium text-white">Preparing Video Stream...</p>
+                <p class="text-xs text-zinc-500 mt-1">WebRTC peers / local file load වන තෙක් රැඳී සිටින්න</p>
               </div>
             </div>
 
-            <div class="p-4 space-y-3">
+            <div id="torrentStatsBar" class="p-4 space-y-3">
               <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
                 <div id="downloadProgressBar" class="bg-gradient-to-r from-rose-500 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
               </div>
@@ -284,7 +375,7 @@
               <div class="flex flex-wrap items-center justify-between text-xs text-zinc-400 gap-2">
                 <div class="flex items-center gap-4">
                   <span>Progress: <strong id="statProgress" class="text-white">0%</strong></span>
-                  <span>Speed: <strong id="statSpeed" class="text-emerald-400">0 KB/s</strong></span>
+                  <span>Speed: <strong id="statSpeed" class="text-emerald-400">0 MB/s</strong></span>
                   <span>Peers: <strong id="statPeers" class="text-sky-400">0</strong></span>
                 </div>
                 
@@ -311,12 +402,32 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <p class="text-xs text-zinc-400 mb-3">ඕනෑම Magnet Link එකක් paste කරලා කෙලින්ම Watch Online හෝ Download & Play කරන්න.</p>
+      <p class="text-xs text-zinc-400 mb-3">Magnet Link එකක් paste කරලා Watch Online, Download & Play, හෝ Torrent App option එක පාවිච්චි කරන්න.</p>
       <input id="directMagnetInput" type="text" placeholder="magnet:?xt=urn:btih:..." class="w-full bg-zinc-950 border border-zinc-800 focus:border-rose-500 rounded-xl px-3.5 py-3 text-sm text-white outline-none mb-4" />
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="launchDirectMagnet('stream')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold py-2.5 rounded-xl transition">Watch Online</button>
-        <button onclick="launchDirectMagnet('download_play')" class="bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">Download & Play</button>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="launchDirectMagnet('stream')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold py-2.5 rounded-xl transition">Watch Online</button>
+        <button onclick="launchDirectMagnet('download_play')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">Download & Play</button>
+        <button onclick="launchDirectMagnet('external')" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">Torrent App</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Quick Local File Modal from Top Bar -->
+  <div id="localPlayerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="folder-open" class="w-5 h-5 text-amber-400"></i> Play Local Movie File
+        </h3>
+        <button onclick="closeLocalPlayerModal()" class="text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-4">Phone හෝ PC එකේ memory එකේ තියෙන movie file එකක් තෝරලා Sinhala/English subtitles සමඟ play කරන්න.</p>
+      <label class="cursor-pointer w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm py-3 px-4 rounded-xl transition">
+        <i data-lucide="upload" class="w-4 h-4"></i> Select Movie from Device
+        <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" onchange="playLocalMovieFromTopBar(this)" class="hidden" />
+      </label>
     </div>
   </div>
 
@@ -333,6 +444,9 @@
     let autoSaved = false;
     let activeMovieObj = null;
     let autoFetchToken = 0;
+    let currentSubtitleUrl = null;
+    let subtitlesEnabled = true;
+    let localObjectUrl = null;
 
     const SAMPLE_MOVIES = [
       {
@@ -517,9 +631,8 @@
       fetchMovies('trending');
     }
 
-    // Open Movie Details Modal & Start Auto-Search
     async function openMovieDetails(movie) {
-      stopTorrent();
+      stopPlayback();
       activeMovieObj = movie;
       autoFetchToken++;
 
@@ -545,7 +658,6 @@
       document.getElementById('movieModal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
 
-      // Auto fetch magnet/qualities right away
       autoFetchTorrentsForMovie(movie, autoFetchToken);
 
       if (isApiConfigured() && !movie.isDemo) {
@@ -616,14 +728,13 @@
       listEl.innerHTML = '';
       setAutoStatus('loading', `Searching torrents for "${movie.title}"...`);
 
-      // If demo movie already has a magnet, show it immediately as a quality option
       if (movie.isDemo && movie.sample_magnet) {
         renderQualityButtons([{
           quality: 'HD Stream',
           size: 'Open Movie',
           seeds: 'WebRTC',
           magnet: movie.sample_magnet
-        }], movie.title);
+        }]);
         setAutoStatus('success', 'Demo torrent link auto-set! Ready to play.');
         return;
       }
@@ -631,7 +742,6 @@
       const year = movie.release_date ? movie.release_date.split('-')[0] : '';
       const queryTerm = encodeURIComponent(`${movie.title} ${year}`.trim());
 
-      // Public torrent index endpoints via CORS proxy (best-effort)
       const endpoints = [
         `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://yts.mx/api/v2/list_movies.json?query_term=${queryTerm}`)}`,
         `https://corsproxy.io/?${encodeURIComponent(`https://yts.mx/api/v2/list_movies.json?query_term=${queryTerm}`)}`
@@ -662,16 +772,15 @@
       if (token !== autoFetchToken) return;
 
       if (sources.length > 0) {
-        renderQualityButtons(sources, movie.title);
-        // Auto-select best seeded option into input box
+        renderQualityButtons(sources);
         document.getElementById('movieMagnetInput').value = sources[0].magnet;
         setAutoStatus('success', `Found ${sources.length} qualities! Auto-set ${sources[0].quality} (${sources[0].seeds} seeds).`);
       } else {
-        setAutoStatus('idle', 'Auto-search found no direct match — paste any Magnet Link below to play.');
+        setAutoStatus('idle', 'Auto-search found no direct match — paste Magnet Link, use Torrent App, or open Local File.');
       }
     }
 
-    function renderQualityButtons(sources, title) {
+    function renderQualityButtons(sources) {
       const listEl = document.getElementById('qualityButtonsList');
       listEl.innerHTML = sources.map((src, idx) => `
         <button 
@@ -714,14 +823,105 @@
 
     function closeMovieModal() {
       autoFetchToken++;
-      stopTorrent();
+      stopPlayback();
       document.getElementById('trailerIframe').src = '';
       document.getElementById('movieModal').classList.add('hidden');
       document.body.style.overflow = '';
     }
 
     // =========================================================
-    // WEBTORRENT STREAMING & DOWNLOAD LOGIC
+    // SUBTITLES (SINHALA / ENGLISH .SRT & .VTT) HANDLERS
+    // =========================================================
+    function searchSinhalaSubsForActiveMovie() {
+      const title = activeMovieObj?.title || document.getElementById('modalTitle')?.textContent || '';
+      const year = activeMovieObj?.release_date ? activeMovieObj.release_date.split('-')[0] : '';
+      const q = encodeURIComponent(`${title} ${year} sinhala subtitle`.trim());
+      window.open(`https://www.google.com/search?q=${q}`, '_blank');
+    }
+
+    function srtToVtt(rawText) {
+      const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      if (normalized.startsWith('WEBVTT')) {
+        return normalized;
+      }
+      const converted = normalized
+        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
+        .replace(/(?:^|\n)\d+\n(?=\d{2}:\d{2}:\d{2}\.\d{3}\s*-->)/g, '\n');
+      return `WEBVTT\n\n${converted}`;
+    }
+
+    function attachVttToVideo(vttText, labelText = 'Subtitle Loaded') {
+      const videoEl = document.getElementById('torrentVideo');
+      if (currentSubtitleUrl) {
+        URL.revokeObjectURL(currentSubtitleUrl);
+        currentSubtitleUrl = null;
+      }
+
+      // Remove existing tracks
+      videoEl.querySelectorAll('track').forEach(t => t.remove());
+
+      const blob = new Blob([vttText], { type: 'text/vtt;charset=utf-8' });
+      currentSubtitleUrl = URL.createObjectURL(blob);
+
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = 'Sinhala / Subtitles';
+      track.srclang = 'si';
+      track.src = currentSubtitleUrl;
+      track.default = true;
+
+      videoEl.appendChild(track);
+      subtitlesEnabled = true;
+      document.getElementById('toggleSubBtn').textContent = 'Sub: ON';
+
+      setTimeout(() => {
+        if (videoEl.textTracks && videoEl.textTracks[0]) {
+          videoEl.textTracks[0].mode = 'showing';
+        }
+      }, 150);
+
+      document.getElementById('subStatusMsg').textContent = `✅ ${labelText} (Video play වන විට පහළින් පෙන්වයි)`;
+    }
+
+    function handleSubtitleFileUpload(inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result || '';
+        const vtt = srtToVtt(content);
+        attachVttToVideo(vtt, `Loaded "${file.name}"`);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function applyPastedSubtitle() {
+      const raw = document.getElementById('subTextInput').value.trim();
+      if (!raw) {
+        alert('කරුණාකර .srt හෝ .vtt subtitle text එක paste කරන්න.');
+        return;
+      }
+      const vtt = srtToVtt(raw);
+      attachVttToVideo(vtt, 'Applied Pasted Subtitles');
+    }
+
+    function toggleSubtitlesTrack() {
+      const videoEl = document.getElementById('torrentVideo');
+      subtitlesEnabled = !subtitlesEnabled;
+      document.getElementById('toggleSubBtn').textContent = subtitlesEnabled ? 'Sub: ON' : 'Sub: OFF';
+      if (videoEl.textTracks && videoEl.textTracks[0]) {
+        videoEl.textTracks[0].mode = subtitlesEnabled ? 'showing' : 'hidden';
+      }
+    }
+
+    function changeSubtitleSize(sizeClass) {
+      const wrapper = document.getElementById('videoWrapper');
+      wrapper.classList.remove('sub-sm', 'sub-md', 'sub-lg');
+      wrapper.classList.add(sizeClass);
+    }
+
+    // =========================================================
+    // MODE 1 & 2: WEBTORRENT STREAMING, DOWNLOAD & TORRENT APP
     // =========================================================
     async function pasteClipboardMagnet() {
       try {
@@ -748,13 +948,14 @@
         return;
       }
 
-      stopTorrent();
+      stopPlayback();
       currentMode = mode;
       autoSaved = false;
 
       const playerContainer = document.getElementById('playerContainer');
       const modeBadge = document.getElementById('modeBadge');
       const saveBtn = document.getElementById('saveFileBtn');
+      document.getElementById('torrentStatsBar').classList.remove('hidden');
 
       playerContainer.classList.remove('hidden');
       document.getElementById('videoLoadingState').classList.remove('hidden');
@@ -788,11 +989,12 @@
         const videoEl = document.getElementById('torrentVideo');
         file.renderTo(videoEl, { autoplay: true, controls: true }, (err) => {
           if (err) {
-            document.getElementById('torrentStatusText').textContent = 'Browser format unsupported. Try External Torrent App.';
+            document.getElementById('torrentStatusText').textContent = 'Browser format unsupported. Try Torrent App or Local File.';
             return;
           }
           document.getElementById('videoLoadingState').classList.add('hidden');
           videoEl.classList.remove('hidden');
+          if (currentSubtitleUrl) attachVttToVideo(document.getElementById('subTextInput').value ? srtToVtt(document.getElementById('subTextInput').value) : 'WEBVTT\n\n', 'Subtitle Ready');
         });
 
         if (mode === 'download_play') {
@@ -822,7 +1024,60 @@
       });
     }
 
-    function stopTorrent() {
+    // =========================================================
+    // MODE 3: PLAY LOCAL MOVIE FROM DEVICE MEMORY
+    // =========================================================
+    function playLocalFileObject(file) {
+      if (!file) return;
+      stopPlayback();
+
+      if (localObjectUrl) {
+        URL.revokeObjectURL(localObjectUrl);
+      }
+      localObjectUrl = URL.createObjectURL(file);
+
+      const playerContainer = document.getElementById('playerContainer');
+      const modeBadge = document.getElementById('modeBadge');
+      const videoEl = document.getElementById('torrentVideo');
+
+      playerContainer.classList.remove('hidden');
+      document.getElementById('torrentStatsBar').classList.add('hidden');
+      modeBadge.textContent = 'LOCAL FILE';
+      modeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-zinc-950';
+      document.getElementById('torrentStatusText').textContent = `Playing Local File: ${file.name}`;
+
+      document.getElementById('videoLoadingState').classList.add('hidden');
+      videoEl.classList.remove('hidden');
+      videoEl.src = localObjectUrl;
+      videoEl.play().catch(() => {});
+    }
+
+    function playLocalMovieFromInput(inputEl) {
+      const file = inputEl.files?.[0];
+      if (file) playLocalFileObject(file);
+    }
+
+    function openLocalPlayerModal() {
+      document.getElementById('localPlayerModal').classList.remove('hidden');
+    }
+    function closeLocalPlayerModal() {
+      document.getElementById('localPlayerModal').classList.add('hidden');
+    }
+    function playLocalMovieFromTopBar(inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      closeLocalPlayerModal();
+      openMovieDetails({
+        title: file.name.replace(/\.[^/.]+$/, ''),
+        overview: 'Playing local video file from device memory.',
+        poster_path: 'https://via.placeholder.com/500x750/18181b/f59e0b?text=Local+Movie',
+        backdrop_path: '',
+        isDemo: true
+      });
+      setTimeout(() => playLocalFileObject(file), 200);
+    }
+
+    function stopPlayback() {
       if (statsInterval) clearInterval(statsInterval);
       if (currentTorrent) {
         try { currentTorrent.destroy(); } catch (e) {}
@@ -834,6 +1089,7 @@
       document.getElementById('playerContainer').classList.add('hidden');
     }
 
+    // Custom Direct Magnet Modal
     function openCustomMagnetModal() {
       document.getElementById('customMagnetModal').classList.remove('hidden');
     }
@@ -847,6 +1103,10 @@
         return;
       }
       closeCustomMagnetModal();
+      if (mode === 'external') {
+        window.location.href = magnet;
+        return;
+      }
       openMovieDetails({
         title: 'Custom Torrent Stream',
         overview: 'Playing directly from custom magnet link.',
